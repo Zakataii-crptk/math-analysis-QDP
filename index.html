@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ควอร์ไทล์ เดไซล์ และเปอร์เซ็นไทล์เชิงวิเคราะห์</title>
+
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [["\\(", "\\)"]]
+    },
+    svg: {
+        fontCache: "global"
+    }
+};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Tahoma, sans-serif;
+    color: #222;
+    background: #eef3fa;
+}
+
+.container {
+    max-width: 960px;
+    margin: 40px auto;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+h1,
+h2,
+h3 {
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 8px;
+    color: #2457a6;
+}
+
+h3 {
+    margin-top: 0;
+    color: #555;
+}
+
+input {
+    width: 100%;
+    margin: 10px 0;
+    padding: 14px;
+    font-size: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+
+input:focus {
+    outline: none;
+    border-color: #2d6cdf;
+    box-shadow: 0 0 0 3px rgba(45, 108, 223, 0.15);
+}
+
+button {
+    padding: 14px 24px;
+    font-size: 16px;
+    color: #ffffff;
+    cursor: pointer;
+    background: #2d6cdf;
+    border: none;
+    border-radius: 10px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #1f56bd;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    background: #8a8a8a;
+}
+
+#examPage {
+    display: none;
+}
+
+.question-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 340px;
+    margin-top: 25px;
+    padding: 35px 30px;
+    overflow-x: auto;
+    font-size: 21px;
+    line-height: 1.9;
+    text-align: left;
+    background: #fafcff;
+    border: 2px solid #d7e1f1;
+    border-radius: 12px;
+}
+
+.question-content {
+    width: 100%;
+    max-width: 820px;
+}
+
+.question-content p {
+    margin: 12px 0;
+}
+
+.data-line {
+    margin: 20px 0;
+    padding: 14px;
+    overflow-x: auto;
+    font-size: 23px;
+    text-align: center;
+    letter-spacing: 1px;
+    background: #ffffff;
+    border: 1px solid #ccd9ec;
+    border-radius: 8px;
+}
+
+.instruction-box {
+    width: 100%;
+    max-width: 700px;
+    font-size: 17px;
+    line-height: 1.8;
+    text-align: left;
+}
+
+.instruction-box h3 {
+    margin: 0 0 10px;
+    color: #2457a6;
+    text-align: center;
+}
+
+.instruction-box ul {
+    margin: 0;
+    padding-left: 25px;
+}
+
+.center {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.terminated {
+    max-width: 700px;
+    margin: 100px auto;
+    padding: 30px;
+    text-align: center;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 600px) {
+    .container {
+        margin: 15px;
+        padding: 20px;
+    }
+
+    .question-box {
+        min-height: 300px;
+        padding: 25px 18px;
+        font-size: 18px;
+    }
+
+    .data-line {
+        font-size: 18px;
+    }
+
+    .instruction-box {
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div id="loginPage">
+        <h1>ควอร์ไทล์ เดไซล์ และเปอร์เซ็นไทล์</h1>
+        <h3>โจทย์เชิงวิเคราะห์ คณิตศาสตร์ ม.6</h3>
+
+        <input id="name" type="text" placeholder="ชื่อ - นามสกุล">
+        <input id="number" type="text" placeholder="เลขที่ / รหัสนักเรียน">
+
+        <div class="center">
+            <button onclick="startExam()">เริ่มทำแบบฝึกหัด</button>
+        </div>
+    </div>
+
+    <div id="examPage">
+        <h2>ควอร์ไทล์ เดไซล์ และเปอร์เซ็นไทล์</h2>
+
+        <p><b>ชื่อ:</b> <span id="studentName"></span></p>
+        <p><b>เลขที่:</b> <span id="studentNumber"></span></p>
+        <p><b>ข้อที่:</b> <span id="count">0</span> / 5</p>
+
+        <div id="questionBox" class="question-box"></div>
+
+        <div class="center">
+            <button id="nextButton" onclick="generateQuestion()">
+                เริ่มแสดงโจทย์ข้อที่ 1
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let count = 0;
+let examStarted = false;
+let questionSet = [];
+
+/* สุ่มตำแหน่งข้อมูล */
+function randomIndex(max) {
+    const values = new Uint32Array(1);
+
+    if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(values);
+        return values[0] % max;
+    }
+
+    return Math.floor(Math.random() * max);
+}
+
+/* สุ่มจำนวนเต็มตั้งแต่ min ถึง max */
+function randomInt(min, max) {
+    return min + randomIndex(max - min + 1);
+}
+
+/* สุ่มสมาชิก 1 ค่า */
+function pickRandom(items) {
+    return items[randomIndex(items.length)];
+}
+
+/* สลับลำดับข้อมูล */
+function shuffle(items) {
+    const result = [...items];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = randomIndex(i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+/* จัดรูปทศนิยม */
+function formatNumber(number) {
+    if (Number.isInteger(number)) {
+        return `${number}`;
+    }
+
+    return number.toFixed(2).replace(/\.?0+$/, "");
+}
+
+/* สร้างข้อมูลจำนวนเต็มไม่ซ้ำ เรียงจากน้อยไปมาก */
+function createSortedUniqueData(total, min, max) {
+    const values = new Set();
+
+    while (values.size < total) {
+        values.add(randomInt(min, max));
+    }
+
+    return [...values].sort(function(a, b) {
+        return a - b;
+    });
+}
+
+/* ครอบเนื้อหาโจทย์ */
+function createQuestionContent(content) {
+    return `
+        <div class="question-content">
+            ${content}
+        </div>
+    `;
+}
+
+/*
+    รูปแบบที่ 1:
+    ข้อมูลเรียงจากน้อยไปมาก มี x และ y
+    กำหนดค่าเฉลี่ยและมัธยฐาน
+    ให้หาพิสัย
+*/
+function createUnknownDataQuestion() {
+    const data = createSortedUniqueData(10, 5, 95);
+
+    const x = data[4];
+    const y = data[9];
+
+    const median = (data[4] + data[5]) / 2;
+
+    const mean = data.reduce(function(total, value) {
+        return total + value;
+    }, 0) / data.length;
+
+    const displayedData = [
+        data[0],
+        data[1],
+        data[2],
+        data[3],
+        "\\(x\\)",
+        data[5],
+        data[6],
+        data[7],
+        data[8],
+        "\\(y\\)"
+    ].join(" &nbsp;&nbsp; ");
+
+    return {
+        key: `unknown-${data.join("-")}`,
+        text: createQuestionContent(`
+            <p>
+                ข้อมูลชุดหนึ่งเรียงจากน้อยไปมากมีทั้งหมด 10 จำนวน ดังนี้
+            </p>
+
+            <div class="data-line">
+                ${displayedData}
+            </div>
+
+            <p>
+                ถ้าข้อมูลชุดนี้มีค่าเฉลี่ยเลขคณิตเท่ากับ
+                \\(${formatNumber(mean)}\\)
+                และมีมัธยฐานเท่ากับ
+                \\(${formatNumber(median)}\\)
+            </p>
+
+            <p>
+                จงหาพิสัยของข้อมูลชุดนี้
+            </p>
+        `)
+    };
+}
+
+/*
+    รูปแบบที่ 2:
+    คะแนนเรียงจากน้อยไปมาก
+    ใช้เปอร์เซ็นไทล์เป็นเกณฑ์สอบผ่าน
+*/
+function createPassingScoreQuestion() {
+    const percentile = pickRandom([20, 40, 60, 80]);
+    const totalStudents = pickRandom([19, 24, 29, 34]);
+
+    const scores = createSortedUniqueData(
+        totalStudents,
+        30,
+        99
+    );
+
+    const position = percentile * (totalStudents + 1) / 100;
+    const passingScore = scores[position - 1];
+
+    return {
+        key:
+            `pass-${percentile}-${totalStudents}-` +
+            `${scores.join("-")}`,
+        text: createQuestionContent(`
+            <p>
+                คะแนนสอบของนักเรียน \\(${totalStudents}\\) คน
+                เรียงจากน้อยไปมากเป็นดังนี้
+            </p>
+
+            <div class="data-line">
+                ${scores.join(" &nbsp; ")}
+            </div>
+
+            <p>
+                ถ้าเกณฑ์การสอบผ่าน คือ ผู้ที่ได้คะแนนไม่ต่ำกว่า
+                เปอร์เซ็นไทล์ที่ \\(${percentile}\\)
+            </p>
+
+            <p>
+                จงหาคะแนนต่ำสุดของผู้ที่สอบผ่าน
+            </p>
+        `)
+    };
+}
+
+/*
+    รูปแบบที่ 3:
+    ข้อมูลเป็นลำดับเลขคณิต
+    ให้หาค่า Q, D หรือ P ที่กำหนด
+*/
+function createArithmeticSequenceQuestion() {
+    const firstTerm = randomInt(1, 20);
+    const difference = randomInt(1, 5);
+    const totalTerms = 19;
+
+    const secondTerm = firstTerm + difference;
+    const thirdTerm = firstTerm + 2 * difference;
+    const lastTerm = firstTerm + (totalTerms - 1) * difference;
+
+    const targetType = pickRandom([
+        "quartile",
+        "decile",
+        "percentile"
+    ]);
+
+    let targetText = "";
+    let targetKey = "";
+
+    if (targetType === "quartile") {
+        const quartile = randomInt(1, 3);
+
+        targetText = `\\(Q_{${quartile}}\\)`;
+        targetKey = `Q${quartile}`;
+    } else if (targetType === "decile") {
+        const decile = randomInt(1, 9);
+
+        targetText = `\\(D_{${decile}}\\)`;
+        targetKey = `D${decile}`;
+    } else {
+        const percentile = pickRandom([
+            5, 10, 15, 20, 25,
+            30, 35, 40, 45, 50,
+            55, 60, 65, 70, 75,
+            80, 85, 90, 95
+        ]);
+
+        targetText = `\\(P_{${percentile}}\\)`;
+        targetKey = `P${percentile}`;
+    }
+
+    return {
+        key:
+            `sequence-${firstTerm}-${difference}-` +
+            `${lastTerm}-${targetKey}`,
+        text: createQuestionContent(`
+            <p>
+                ข้อมูลชุดหนึ่งเรียงจากน้อยไปมากและเป็นลำดับเลขคณิต
+                ดังนี้
+            </p>
+
+            <div class="data-line">
+                ${firstTerm} &nbsp;&nbsp;
+                ${secondTerm} &nbsp;&nbsp;
+                ${thirdTerm} &nbsp;&nbsp;
+                \\(\\ldots\\) &nbsp;&nbsp;
+                ${lastTerm}
+            </div>
+
+            <p>
+                จงหาค่า ${targetText} ของข้อมูลชุดนี้
+            </p>
+        `)
+    };
+}
+
+/*
+    รูปแบบที่ 4:
+    วิเคราะห์จำนวนคนที่มีคะแนนคั่นกลาง
+    ระหว่างตำแหน่ง Q, D หรือ P
+*/
+function createRankAnalysisQuestion() {
+    const totalStudents = pickRandom([99, 199]);
+    const nPlusOne = totalStudents + 1;
+
+    const metricChoices = [];
+
+    for (let quartile = 1; quartile <= 3; quartile++) {
+        metricChoices.push({
+            label: `ควอร์ไทล์ที่ ${quartile}`,
+            position: quartile * nPlusOne / 4,
+            key: `Q${quartile}`
+        });
+    }
+
+    for (let decile = 1; decile <= 9; decile++) {
+        metricChoices.push({
+            label: `เดไซล์ที่ ${decile}`,
+            position: decile * nPlusOne / 10,
+            key: `D${decile}`
+        });
+    }
+
+    for (let percentile = 5; percentile <= 95; percentile += 5) {
+        metricChoices.push({
+            label: `เปอร์เซ็นไทล์ที่ ${percentile}`,
+            position: percentile * nPlusOne / 100,
+            key: `P${percentile}`
+        });
+    }
+
+    let firstMetric;
+    let secondMetric;
+
+    do {
+        firstMetric = pickRandom(metricChoices);
+        secondMetric = pickRandom(metricChoices);
+    } while (
+        firstMetric.position === secondMetric.position
+    );
+
+    return {
+        key:
+            `rank-${totalStudents}-${firstMetric.key}-` +
+            `${secondMetric.key}`,
+        text: createQuestionContent(`
+            <p>
+                จากผลการสอบวิชาคณิตศาสตร์ของนักเรียน
+                \\(${totalStudents}\\) คน ซึ่งไม่มีนักเรียนคนใดได้คะแนนซ้ำกัน
+            </p>
+
+            <p>
+                นาย ก ได้คะแนนอยู่ในตำแหน่ง
+                <b>${firstMetric.label}</b>
+                และนาย ข ได้คะแนนอยู่ในตำแหน่ง
+                <b>${secondMetric.label}</b>
+            </p>
+
+            <p>
+                จงหาว่ามีนักเรียนที่ได้คะแนนอยู่ระหว่างคะแนนของ
+                นาย ก และนาย ข กี่คน
+            </p>
+        `)
+    };
+}
+
+/*
+    รูปแบบที่ 5:
+    วิเคราะห์จำนวนคนที่ได้คะแนนในช่วงที่กำหนด
+    โดยใช้เงื่อนไขเปอร์เซ็นไทล์
+*/
+function createPercentileCountQuestion() {
+    const nPlusOne = pickRandom([40, 50, 60, 100]);
+    const totalStudents = nPlusOne - 1;
+
+    const percentileChoices = [];
+
+    for (let percentile = 5; percentile <= 95; percentile += 5) {
+        const position = percentile * nPlusOne / 100;
+
+        if (
+            Number.isInteger(position) &&
+            position >= 3 &&
+            position <= totalStudents - 5
+        ) {
+            percentileChoices.push({
+                percentile: percentile,
+                position: position
+            });
+        }
+    }
+
+    const selected = pickRandom(percentileChoices);
+
+    const lowerScore = randomInt(20, 55);
+    const upperScore = lowerScore + randomInt(15, 35);
+
+    const countAtMostUpper = randomInt(
+        selected.position + 2,
+        totalStudents - 1
+    );
+
+    return {
+        key:
+            `count-${totalStudents}-${selected.percentile}-` +
+            `${lowerScore}-${upperScore}-${countAtMostUpper}`,
+        text: createQuestionContent(`
+            <p>
+                เมื่อพิจารณาผลการสอบของนักเรียน
+                \\(${totalStudents}\\) คน พบว่าเปอร์เซ็นไทล์ที่
+                \\(${selected.percentile}\\) ของคะแนนสอบเท่ากับ
+                \\(${lowerScore}\\) คะแนน
+            </p>
+
+            <p>
+                และมีนักเรียน \\(${countAtMostUpper}\\) คน
+                ได้คะแนนน้อยกว่าหรือเท่ากับ
+                \\(${upperScore}\\) คะแนน
+                โดยมีนักเรียนที่สอบได้ \\(${lowerScore}\\) คะแนนเพียงคนเดียว
+            </p>
+
+            <p>
+                จงหาจำนวนนักเรียนที่สอบได้คะแนนอยู่ในช่วง
+                \\(${lowerScore}\\) ถึง \\(${upperScore}\\) คะแนน
+            </p>
+        `)
+    };
+}
+
+/* สร้างคลังโจทย์แบบไม่ซ้ำ */
+function createQuestionBank(createQuestion, totalQuestions) {
+    const bank = [];
+    const usedKeys = new Set();
+
+    while (bank.length < totalQuestions) {
+        const question = createQuestion();
+
+        if (usedKeys.has(question.key)) {
+            continue;
+        }
+
+        usedKeys.add(question.key);
+        bank.push(question.text);
+    }
+
+    return bank;
+}
+
+/*
+    คลังโจทย์รวม 500 ข้อ
+    แต่ละรูปแบบมี 100 ข้อ
+*/
+const questionBank = {
+    unknownData: createQuestionBank(
+        createUnknownDataQuestion,
+        100
+    ),
+    passingScore: createQuestionBank(
+        createPassingScoreQuestion,
+        100
+    ),
+    arithmeticSequence: createQuestionBank(
+        createArithmeticSequenceQuestion,
+        100
+    ),
+    rankAnalysis: createQuestionBank(
+        createRankAnalysisQuestion,
+        100
+    ),
+    percentileCount: createQuestionBank(
+        createPercentileCountQuestion,
+        100
+    )
+};
+
+/* รวมคลังโจทย์ทั้งหมด */
+const allQuestions = [
+    ...questionBank.unknownData,
+    ...questionBank.passingScore,
+    ...questionBank.arithmeticSequence,
+    ...questionBank.rankAnalysis,
+    ...questionBank.percentileCount
+];
+
+/*
+    สุ่มโจทย์ 5 ข้อจากคลังทั้งหมด
+    ไม่กำหนดตายตัวว่าข้อที่ 1-5 จะเป็นรูปแบบใด
+*/
+function createRandomQuestionSet() {
+    return shuffle(allQuestions).slice(0, 5);
+}
+
+/* แสดงคำชี้แจง */
+function showInstructions() {
+    const questionBox = document.getElementById("questionBox");
+
+    questionBox.innerHTML = `
+        <div class="instruction-box">
+            <h3>คำชี้แจง</h3>
+            <ul>
+                <li>แบบฝึกหัดมีทั้งหมด 5 ข้อ</li>
+                <li>โจทย์แต่ละข้อถูกสุ่มจากคลังโจทย์ทั้งหมด</li>
+                <li>ระบบจะแสดงโจทย์ครั้งละ 1 ข้อ</li>
+                <li>เขียนวิธีทำและคำตอบลงในสมุดหรือกระดาษคำตอบ</li>
+                <li>เมื่อพร้อมแล้ว ให้กดปุ่ม “เริ่มแสดงโจทย์ข้อที่ 1”</li>
+            </ul>
+        </div>
+    `;
+
+    typesetQuestion();
+}
+
+/* เริ่มทำแบบฝึกหัด */
+function startExam() {
+    const name = document.getElementById("name").value.trim();
+    const number = document.getElementById("number").value.trim();
+
+    if (!name || !number) {
+        alert("กรุณากรอกชื่อและเลขที่ / รหัสนักเรียนให้ครบถ้วน");
+        return;
+    }
+
+    count = 0;
+    examStarted = true;
+    questionSet = createRandomQuestionSet();
+
+    document.getElementById("studentName").textContent = name;
+    document.getElementById("studentNumber").textContent = number;
+    document.getElementById("count").textContent = "0";
+
+    document.getElementById("nextButton").disabled = false;
+    document.getElementById("nextButton").textContent =
+        "เริ่มแสดงโจทย์ข้อที่ 1";
+
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("examPage").style.display = "block";
+
+    showInstructions();
+
+    history.pushState(null, "", location.href);
+}
+
+/* จัดรูปสมการและสัญลักษณ์ด้วย MathJax */
+function typesetQuestion() {
+    const questionBox = document.getElementById("questionBox");
+
+    if (window.MathJax && typeof MathJax.typesetPromise === "function") {
+        MathJax.typesetClear([questionBox]);
+        MathJax.typesetPromise([questionBox]).catch(function() {});
+    }
+}
+
+/* แสดงโจทย์ข้อถัดไป */
+function generateQuestion() {
+    if (count >= 5) {
+        return;
+    }
+
+    const question = questionSet[count];
+    count++;
+
+    document.getElementById("count").textContent = count;
+    document.getElementById("questionBox").innerHTML = question;
+
+    typesetQuestion();
+
+    const nextButton = document.getElementById("nextButton");
+
+    if (count < 5) {
+        nextButton.textContent = "แสดงโจทย์ข้อถัดไป";
+    } else {
+        nextButton.disabled = true;
+        nextButton.textContent = "ครบ 5 ข้อแล้ว";
+    }
+}
+
+/* สิ้นสุดแบบฝึกหัด */
+function terminateExam(message) {
+    examStarted = false;
+
+    document.body.innerHTML = `
+        <div class="terminated">
+            <h1 style="color:#c62828;">สิ้นสุดการทำแบบฝึกหัด</h1>
+            <p>${message}</p>
+        </div>
+    `;
+}
+
+/* ตรวจจับการเปลี่ยนแท็บ */
+document.addEventListener("visibilitychange", function() {
+    if (examStarted && document.hidden) {
+        terminateExam(
+            "ตรวจพบการเปลี่ยนแท็บหรือออกจากหน้าต่างแบบฝึกหัด"
+        );
+    }
+});
+
+/* ตรวจจับการเปลี่ยนหน้าต่าง */
+window.addEventListener("blur", function() {
+    if (examStarted) {
+        terminateExam("ตรวจพบการเปลี่ยนหน้าต่าง");
+    }
+});
+
+/* ป้องกันการรีเฟรชหน้าเว็บ */
+document.addEventListener("keydown", function(event) {
+    if (!examStarted) {
+        return;
+    }
+
+    const isRefresh =
+        event.key === "F5" ||
+        (
+            (event.ctrlKey || event.metaKey) &&
+            event.key.toLowerCase() === "r"
+        );
+
+    if (isRefresh) {
+        event.preventDefault();
+        terminateExam("ตรวจพบการรีเฟรชหน้าเว็บ");
+    }
+});
+
+/* แจ้งเตือนก่อนออกจากหน้าเว็บ */
+window.addEventListener("beforeunload", function(event) {
+    if (examStarted) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+/* ตรวจจับการกดย้อนกลับ */
+window.addEventListener("popstate", function() {
+    if (examStarted) {
+        terminateExam("ตรวจพบการกดย้อนกลับ");
+    }
+});
+</script>
+
+</body>
+</html>
